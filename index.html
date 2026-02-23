@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MKWorld 即時集計</title>
+
+<style>
+body{
+    font-family:sans-serif;
+    background:#111;
+    color:white;
+    text-align:center;
+    margin:0;
+}
+
+h1{
+    background:#e60012;
+    margin:0;
+    padding:12px;
+}
+
+select,input{
+    padding:5px;
+    margin:5px;
+}
+
+table{
+    border-collapse:collapse;
+    margin:auto;
+}
+
+th,td{
+    border:1px solid #555;
+    padding:4px;
+}
+
+.rank1{background:gold;color:black;}
+.rank2{background:silver;color:black;}
+.rank3{background:#cd7f32;color:black;}
+
+.courseInput{
+    width:120px;
+}
+
+.teamInput{
+    width:70px;
+}
+
+#scoreBoard{
+    margin-top:20px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>MKWorld 即時順位表</h1>
+
+<div>
+
+チーム形式：
+<select id="format">
+<option value="2">12v12</option>
+<option value="3">8v8</option>
+<option value="4">6v6</option>
+<option value="6">4v4</option>
+<option value="8">3v3</option>
+<option value="12">2v2</option>
+</select>
+
+レース数：
+<select id="raceCount"></select>
+
+<button onclick="createTable()">大会開始</button>
+
+<h3 id="remaining"></h3>
+
+</div>
+
+<div id="tableArea"></div>
+
+<h2>チーム合計点</h2>
+<div id="scoreBoard"></div>
+
+<script>
+
+const scoreTable = [
+15,12,10,
+9,9,
+8,8,
+7,7,
+6,6,6,
+5,5,5,
+4,4,4,
+3,3,3,
+2,2,
+1
+];
+
+// レース数選択生成
+const raceSelect = document.getElementById("raceCount");
+for(let i=8;i<=32;i++){
+    raceSelect.innerHTML += `<option value="${i}">${i}</option>`;
+}
+
+let totalRaces=0;
+
+function createTable(){
+
+    totalRaces = Number(raceSelect.value);
+
+    let html="<table><thead>";
+
+    // コース名行
+    html+="<tr><th>順位</th>";
+    for(let r=1;r<=totalRaces;r++){
+        html+=`<th>R${r}<br><input class="courseInput" placeholder="コース"></th>`;
+    }
+    html+="</tr></thead><tbody>";
+
+    // 24順位固定
+    for(let i=1;i<=24;i++){
+
+        let cls="";
+        if(i===1)cls="rank1";
+        if(i===2)cls="rank2";
+        if(i===3)cls="rank3";
+
+        html+=`<tr class="${cls}"><td>${i}</td>`;
+
+        for(let r=1;r<=totalRaces;r++){
+            html+=`<td>
+            <input class="teamInput"
+            data-race="${r}"
+            data-rank="${i}"
+            oninput="updateScores()">
+            </td>`;
+        }
+
+        html+="</tr>";
+    }
+
+    html+="</tbody></table>";
+
+    document.getElementById("tableArea").innerHTML=html;
+
+    updateScores();
+}
+
+function updateScores(){
+
+    const inputs=document.querySelectorAll(".teamInput");
+    let teamScores={};
+    let completedRaces=new Set();
+
+    inputs.forEach(input=>{
+
+        const team=input.value.trim();
+        if(!team)return;
+
+        const race=Number(input.dataset.race);
+        const rank=Number(input.dataset.rank);
+
+        if(!teamScores[team])teamScores[team]=0;
+
+        teamScores[team]+=scoreTable[rank-1];
+
+        // レース完成チェック
+        const sameRace=document.querySelectorAll(`[data-race="${race}"]`);
+        let filled=true;
+        sameRace.forEach(i=>{
+            if(i.value.trim()==="")filled=false;
+        });
+
+        if(filled)completedRaces.add(race);
+    });
+
+    // 残りレース表示
+    document.getElementById("remaining").innerText =
+        "残りレース数：" + (totalRaces - completedRaces.size);
+
+    // ===== チーム順位＋合計点 =====
+    let board="<table><tr><th>順位</th><th>チーム</th><th>合計点</th></tr>";
+
+    const sorted=Object.entries(teamScores)
+        .sort((a,b)=>b[1]-a[1]);
+
+    sorted.forEach((t,index)=>{
+
+        let cls="";
+        if(index===0) cls="rank1";
+        if(index===1) cls="rank2";
+        if(index===2) cls="rank3";
+
+        board+=`
+        <tr class="${cls}">
+            <td>${index+1}</td>
+            <td>${t[0]}</td>
+            <td>${t[1]}</td>
+        </tr>`;
+    });
+
+    board+="</table>";
+
+    document.getElementById("scoreBoard").innerHTML=board;
+}
+
+</script>
+
+</body>
+</html>
